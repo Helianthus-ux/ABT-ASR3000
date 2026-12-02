@@ -108,6 +108,9 @@ jobs:
         # 加入 Tailscale LuCI 界面 (asvow/luci-app-tailscale)
         sed -i '/\/etc\/init\.d\/tailscale/d;/\/etc\/config\/tailscale/d;' feeds/packages/net/tailscale/Makefile
         git clone https://github.com/asvow/luci-app-tailscale package/luci-app-tailscale
+        # 加入 OpenAppFilter 应用过滤 (destan19/OpenAppFilter)
+        git clone --depth 1 https://github.com/destan19/OpenAppFilter.git package/OpenAppFilter
+
     
     - name: 加载config & DIY_P2_SH
       run: |
