@@ -109,6 +109,8 @@ jobs:
         sed -i '/\/etc\/init\.d\/tailscale/d;/\/etc\/config\/tailscale/d;' feeds/packages/net/tailscale/Makefile
         git clone https://github.com/asvow/luci-app-tailscale package/luci-app-tailscale
         # 加入 OpenAppFilter 应用过滤 (destan19/OpenAppFilter)
+        # 先移除 feeds 自带的 open-app-filter, 避免 appfilter/kmod-oaf 重复定义冲突
+        rm -rf feeds/packages/net/open-app-filter
         git clone --depth 1 https://github.com/destan19/OpenAppFilter.git package/OpenAppFilter
 
     
