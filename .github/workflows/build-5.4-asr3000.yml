@@ -169,7 +169,7 @@ jobs:
       id: tag
       if: env.UPLOAD_RELEASE == 'true' && !cancelled()
       run: |
-        echo "release_tag=$(date +"%Y.%m.%d-%H%M-immortalwrt24.10-abt_asr3000-5.4-full")" >> $GITHUB_OUTPUT
+        echo "release_tag=$(date +"%Y.%m.%d-%H%M-immortalwrt24.10-abt_asr3000-5.4-full-kms")" >> $GITHUB_OUTPUT
         cat > release.txt <<'EOF'
         ## ABT-ASR3000 固件 · 5.4 内核 · 全功能版
 
@@ -181,6 +181,7 @@ jobs:
         - **WOL 网络唤醒**：`luci-app-wol` + `etherwake` + 中文语言包
         - **ttyd 网页终端**：`ttyd` + `luci-app-ttyd` + 中文语言包
         - **Tailscale VPN**：`tailscale` + `luci-app-tailscale`
+        - **KMS 激活服务器**：`vlmcsd` + `luci-app-vlmcsd` + 中文语言包（Windows/Office 激活，TCP 1688）
 
         ### 说明
         - 刷机有风险，请提前备份配置；固件为个人自用编译，不提供任何担保。
