@@ -169,9 +169,23 @@ jobs:
       id: tag
       if: env.UPLOAD_RELEASE == 'true' && !cancelled()
       run: |
-        echo "release_tag=$(date +"%Y.%m.%d-%H%M-immortalwrt24.10-abt_asr3000-5.4")" >> $GITHUB_OUTPUT
-        touch release.txt
-        echo "abt_asr3000-237大功率固件" >> release.txt
+        echo "release_tag=$(date +"%Y.%m.%d-%H%M-immortalwrt24.10-abt_asr3000-5.4-full")" >> $GITHUB_OUTPUT
+        cat > release.txt <<'EOF'
+        ## ABT-ASR3000 固件 · 5.4 内核 · 全功能版
+
+        基于 ImmortalWrt 24.10 源码（237 大佬闭源 MTK 驱动）编译，适配 ABT-ASR3000 大功率版。
+
+        ### 内置软件清单
+        - **OFA 行为管理**（OpenAppFilter）：`luci-app-oaf` + `appfilter` + `kmod-oaf`，支持网站分类与应用过滤
+        - **Nikki**（mihomo 内核透明代理）：`nikki` + `luci-app-nikki` + 中文语言包
+        - **WOL 网络唤醒**：`luci-app-wol` + `etherwake` + 中文语言包
+        - **ttyd 网页终端**：`ttyd` + `luci-app-ttyd` + 中文语言包
+        - **Tailscale VPN**：`tailscale` + `luci-app-tailscale`
+
+        ### 说明
+        - 刷机有风险，请提前备份配置；固件为个人自用编译，不提供任何担保。
+        - 管理地址与密码以 ImmortalWrt 默认值为准。
+        EOF
         echo "status=success" >> $GITHUB_OUTPUT
     
     - name: 发布固件至Release
