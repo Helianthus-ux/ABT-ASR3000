@@ -105,9 +105,6 @@ jobs:
         rm -rf feeds/packages/lang/golang
         git clone https://github.com/sbwml/packages_lang_golang -b 26.x feeds/packages/lang/golang
 
-        # 加入 Tailscale LuCI 界面 (asvow/luci-app-tailscale)
-        sed -i '/\/etc\/init\.d\/tailscale/d;/\/etc\/config\/tailscale/d;' feeds/packages/net/tailscale/Makefile
-        git clone https://github.com/asvow/luci-app-tailscale package/luci-app-tailscale
         # 加入 OpenAppFilter 应用过滤 (destan19/OpenAppFilter)
         # 先移除 feeds 自带的 open-app-filter, 避免 appfilter/kmod-oaf 重复定义冲突
         rm -rf feeds/packages/net/open-app-filter
@@ -180,7 +177,6 @@ jobs:
         - **Nikki**（mihomo 内核透明代理）：`nikki` + `luci-app-nikki` + 中文语言包
         - **WOL 网络唤醒**：`luci-app-wol` + `etherwake` + 中文语言包
         - **ttyd 网页终端**：`ttyd` + `luci-app-ttyd` + 中文语言包
-        - **Tailscale VPN**：`tailscale` + `luci-app-tailscale`
         - **KMS 激活服务器**：`vlmcsd` + `luci-app-vlmcsd` + 中文语言包（Windows/Office 激活，TCP 1688）
 
         ### 说明
