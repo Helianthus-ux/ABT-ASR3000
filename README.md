@@ -13,7 +13,8 @@
 - **透明代理**：集成 **mihomo（nikki）**——原 OpenWrt-mihomo 项目的官方延续，内核为 mihomo-meta/alpha。
 - **应用过滤**：集成 **OpenAppFilter（OAF）**，可按应用管控上网行为。
 - **实用工具**：集成 WOL 网络唤醒、ttyd 网页终端、KMS 激活服务器（vlmcsd）。
-- **纯净**：已移除 Passwall、OpenClash、Tailscale，无冗余插件。
+- **VPN**：集成 Tailscale（官方主程序 + asvow 图形界面），并已与 Nikki 做共存隔离。
+- **纯净**：已移除 Passwall、OpenClash，无冗余插件。
 
 ---
 
@@ -30,7 +31,7 @@
 | 独有功能 | 标准 UPnP、CAKE 队列调度、MT7981 硬件加密加速、完整引导固件/U-Boot、initramfs XZ 压缩 + 160MB rootfs | WOL 网络唤醒、MTK 定制版 UPnP、双频 band steering、iperf3 测速、完整 tc 工具 |
 | 适合人群 | 想要更接近上游主线、界面更好看、分区规划规整 | 看重 MTK 驱动成熟度与本地化调校、需要 WOL / 双频切换 |
 
-两版均已包含 mihomo（nikki）、OpenAppFilter、WOL、ttyd、KMS，基础网络组件（dnsmasq-full、firewall4、nftables）一致。
+两版均已包含 mihomo（nikki）、Tailscale、OpenAppFilter、WOL、ttyd、KMS，基础网络组件（dnsmasq-full、firewall4、nftables）一致。
 
 ---
 
@@ -39,13 +40,14 @@
 | 类别 | 组件 |
 |---|---|
 | 代理 | `nikki` + `luci-app-nikki` + 中文语言包（mihomo 内核） |
+| VPN | `tailscale` + `luci-app-tailscale`（asvow 图形界面） |
 | 实用工具 | `luci-app-wol` + `etherwake`（WOL）、`ttyd` + `luci-app-ttyd`、`vlmcsd` + `luci-app-vlmcsd`（KMS） |
 | 应用过滤 | `appfilter` + `kmod-oaf` + `luci-app-oaf` |
 | MTK 优化 | `kmod-mt_wifi`、`mtwifi-cfg`、`luci-app-turboacc-mtk`、`eqos-mtk`、`mtkhqos` |
 | 基础网络 | `dnsmasq-full`、`firewall4`、`nftables`、UPnP、IPv6 |
 | 其他 | 流量监控、磁盘管理、包管理、防火墙 |
 
-**已移除**：Passwall、OpenClash、Tailscale（相关 feed 注入与核心库替换逻辑均已删除）。
+**已移除**：Passwall、OpenClash（相关 feed 注入与核心库替换逻辑均已删除）。
 
 ---
 
@@ -84,7 +86,18 @@ OAF 基于 `nf_conntrack mark` 做流量识别，与硬件 NAT / FLOW 加速、M
 
 否则会出现"插件装了但不生效"。
 
-### 3. WiFi 指示灯不亮
+### 3. Tailscale 与 Nikki 共存
+
+本固件已针对两者做了隔离，正常情况下可同时运行、互不干扰：
+
+- **TUN 设备不同**：Tailscale 用 `tailscale0`，Nikki 用 `nikki`，不争抢设备；
+- **路由表隔离**：Nikki 用 fwmark `0x81` + 路由表 81（并强制 `auto-route=false`），Tailscale 用路由表 52，互不覆盖默认路由；
+- **网段绕过**：Nikki 的保留 IP 已包含 Tailscale 的 `100.64.0.0/10`，该网段流量不进代理；
+- **启动容错**：编译期已关闭 Nikki 的严格配置校验并把 TUN 等待超时调到 60 秒，避免导入订阅后因 listener 类型不匹配或启动竞争导致核心起不来。
+
+若手动调整导致异常，可记住排障顺序：先看 `logread | grep -iE 'nikki|tailscale'`，确认两个 TUN 设备都在（`ip link`），再查 `ip rule` 里 80/81/52 三张表是否都在。
+
+### 4. WiFi 指示灯不亮
 部分固件默认 LED 触发器绑定的是开源驱动接口（`phy0-ap0` / `phy1-ap0`），而本固件用 MTK 闭源驱动，实际接口为 `ra0`（2.4G）/ `rax0`（5G），导致灯不亮。**这不影响 WiFi 功能**。如需点亮，SSH 登录后执行：
 
 ```sh
