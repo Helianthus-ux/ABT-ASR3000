@@ -50,3 +50,27 @@ if [ -n "$NIKKI_CONF" ]; then
     sed -i "s/option 'test_profile' '1'/option 'test_profile' '0'/" "$NIKKI_CONF"
     sed -i "s/option 'tun_timeout' '30'/option 'tun_timeout' '60'/" "$NIKKI_CONF"
 fi
+
+# ===== 定时重启默认计划 (luci-app-autoreboot) =====
+# 官方默认 enabled=0 / week=0(仅周日) / hour=2, 这里预设为每天凌晨 04:00 自动重启,
+# 刷机后即可生效; 用户可在 LuCI「系统 → 定时重启」随时改时间、加计划或关闭。
+AUTOREBOOT_CONF=$(find feeds/luci -path '*luci-app-autoreboot*' -name autoreboot -type f 2>/dev/null | head -n 1)
+if [ -n "$AUTOREBOOT_CONF" ]; then
+    echo "配置定时重启默认计划: $AUTOREBOOT_CONF"
+    sed -i "s/option enabled '0'/option enabled '1'/" "$AUTOREBOOT_CONF"
+    sed -i "s/option week '0'/option week '*'/" "$AUTOREBOOT_CONF"
+    sed -i "s/option hour '2'/option hour '4'/" "$AUTOREBOOT_CONF"
+else
+    echo "警告: 未找到 luci-app-autoreboot 默认配置, 跳过预设"
+fi
+
+# ===== 确保 cron 服务开机自启 =====
+# luci-app-autoreboot 通过 crontab 写入重启计划, 但 OpenWrt 默认未启用 crond,
+# 且 crond 在 /etc/crontabs/ 为空时不启动 (上方已预置 /etc/crontabs/root)。
+mkdir -p package/base-files/files/etc/uci-defaults
+cat > package/base-files/files/etc/uci-defaults/99-enable-cron <<'EOF'
+#!/bin/sh
+/etc/init.d/cron enable
+exit 0
+EOF
+chmod +x package/base-files/files/etc/uci-defaults/99-enable-cron

@@ -178,6 +178,7 @@ jobs:
         - **WOL 网络唤醒**：`luci-app-wol` + `etherwake` + 中文语言包
         - **ttyd 网页终端**：`ttyd` + `luci-app-ttyd` + 中文语言包
         - **KMS 激活服务器**：`vlmcsd` + `luci-app-vlmcsd` + 中文语言包（Windows/Office 激活，TCP 1688）
+        - **定时重启**：`luci-app-autoreboot` + 中文语言包（默认每天 04:00，可在 LuCI 修改）
 
         ### 说明
         - 刷机有风险，请提前备份配置；固件为个人自用编译，不提供任何担保。
