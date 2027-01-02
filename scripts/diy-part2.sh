@@ -26,29 +26,30 @@ sed -i '/^exit 0$/i sed -i "s,mt7981,filogic,g" "package/base-files/files/etc/op
 # 固件版本名称自定义
 # sed -i "s/DISTRIB_DESCRIPTION=.*/DISTRIB_DESCRIPTION='ImmortalWrt By 3rd-eyes $(date +"%Y%m%d")'/g" package/base-files/files/etc/openwrt_release
 
-# ===== 修复 Nikki 核心无法启动 =====
-# 根因: nikki.init 的 service_start()/service_stop() 直接执行
-#       grep -q "#nikki" "/etc/crontabs/root" 以及 echo >> "/etc/crontabs/root",
+# ===== 修复 Momo 核心无法启动 =====
+# 根因: momo.init 的 start()/stop() 直接执行
+#       grep -q "#momo" "/etc/crontabs/root" 以及 echo >> "/etc/crontabs/root",
 #       而 OpenWrt 默认没有 /etc/crontabs/root 文件, 导致 grep 报
 #       "No such file or directory", init 脚本执行失败 -> rpcd 超时 -> 核心起不来。
-# 修复 1: 在固件 rootfs 中预置空的 /etc/crontabs/root, 从源头消除报错。
+# 修复 1: 在固件 rootfs 中预置空的 /etc/crontabs/root, 从源头消除报错
+#         (同时满足 luci-app-autoreboot 定时重启对 crontab 的依赖)。
 mkdir -p package/base-files/files/etc/crontabs
 [ -f package/base-files/files/etc/crontabs/root ] || touch package/base-files/files/etc/crontabs/root
 
-# 修复 2: 给 nikki.init 的 grep 加 2>/dev/null 容错, 即使文件被手动删除也不会中断启动。
-NIKKI_INIT=$(find feeds/nikki -name nikki.init -type f 2>/dev/null | head -n 1)
-if [ -n "$NIKKI_INIT" ]; then
-    echo "修复 nikki.init: $NIKKI_INIT"
-    sed -i 's|grep -q "#nikki" "/etc/crontabs/root"|grep -q "#nikki" "/etc/crontabs/root" 2>/dev/null|g' "$NIKKI_INIT"
+# 修复 2: 给 momo.init 的 grep 加 2>/dev/null 容错, 即使文件被手动删除也不会中断启动。
+MOMO_INIT=$(find feeds/momo -name momo.init -type f 2>/dev/null | head -n 1)
+if [ -n "$MOMO_INIT" ]; then
+    echo "修复 momo.init: $MOMO_INIT"
+    sed -i 's|grep -q "#momo" "/etc/crontabs/root"|grep -q "#momo" "/etc/crontabs/root" 2>/dev/null|g' "$MOMO_INIT"
 fi
 
-# 加固: 关闭订阅配置严格校验 (避免订阅 listener 类型与代理模式不匹配时核心退出);
+# 加固: 关闭订阅配置严格校验 (避免订阅结构不匹配时核心退出);
 #       调大 TUN 等待超时 30s -> 60s (给网络/TUN 设备启动留足时间)。
-NIKKI_CONF=$(find feeds/nikki -name nikki.conf -type f 2>/dev/null | head -n 1)
-if [ -n "$NIKKI_CONF" ]; then
-    echo "调整 nikki.conf: $NIKKI_CONF"
-    sed -i "s/option 'test_profile' '1'/option 'test_profile' '0'/" "$NIKKI_CONF"
-    sed -i "s/option 'tun_timeout' '30'/option 'tun_timeout' '60'/" "$NIKKI_CONF"
+MOMO_CONF=$(find feeds/momo -name momo.conf -type f 2>/dev/null | head -n 1)
+if [ -n "$MOMO_CONF" ]; then
+    echo "调整 momo.conf: $MOMO_CONF"
+    sed -i "s/option 'test_profile' '1'/option 'test_profile' '0'/" "$MOMO_CONF"
+    sed -i "s/option 'tun_timeout' '30'/option 'tun_timeout' '60'/" "$MOMO_CONF"
 fi
 
 # ===== 定时重启默认计划 (luci-app-autoreboot) =====

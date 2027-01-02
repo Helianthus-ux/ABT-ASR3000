@@ -174,7 +174,7 @@ jobs:
 
         ### 内置软件清单
         - **OFA 行为管理**（OpenAppFilter）：`luci-app-oaf` + `appfilter` + `kmod-oaf`，支持网站分类与应用过滤
-        - **Nikki**（mihomo 内核透明代理）：`nikki` + `luci-app-nikki` + 中文语言包
+        - **Momo**（sing-box 内核透明代理）：`sing-box` + `momo` + `luci-app-momo` + 中文语言包
         - **WOL 网络唤醒**：`luci-app-wol` + `etherwake` + 中文语言包
         - **ttyd 网页终端**：`ttyd` + `luci-app-ttyd` + 中文语言包
         - **KMS 激活服务器**：`vlmcsd` + `luci-app-vlmcsd` + 中文语言包（Windows/Office 激活，TCP 1688）

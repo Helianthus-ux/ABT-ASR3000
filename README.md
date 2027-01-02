@@ -10,7 +10,7 @@
 
 - **MTK 闭源驱动**：`kmod-mt_wifi` + `mtwifi-cfg` + `TurboACC` + `EqOS` + `MTK QoS`，充分发挥 MT7981 的硬件加速与 WiFi 性能（即俗称的"237 大功率固件"精髓）。
 - **双内核版本**：6.6 用上游主线、5.4 用作者专门调校的 MTK 分支，按需选择。
-- **透明代理**：集成 **mihomo（nikki）**——原 OpenWrt-mihomo 项目的官方延续，内核为 mihomo-meta/alpha。
+- **透明代理**：集成 **Momo**（`sing-box` 内核，Nikki 同作者的轻量级方案，原生适配 24.10 / fw4）。
 - **应用过滤**：集成 **OpenAppFilter（OAF）**，可按应用管控上网行为。
 - **实用工具**：集成 WOL 网络唤醒、ttyd 网页终端、KMS 激活服务器（vlmcsd）、定时重启（LuCI 图形化配置）。
 - **纯净**：已移除 Passwall、OpenClash、Tailscale，无冗余插件。
@@ -30,7 +30,7 @@
 | 独有功能     | 标准 UPnP、CAKE 队列调度、MT7981 硬件加密加速、完整引导固件/U-Boot、initramfs XZ 压缩 + 160MB rootfs | WOL 网络唤醒、MTK 定制版 UPnP、双频 band steering、iperf3 测速、完整 tc 工具 |
 | 适合人群     | 想要更接近上游主线、界面更好看、分区规划规整                                                       | 看重 MTK 驱动成熟度与本地化调校、需要 WOL / 双频切换                          |
 
-两版均已包含 mihomo（nikki）、OpenAppFilter、WOL、ttyd、KMS、定时重启，基础网络组件（dnsmasq-full、firewall4、nftables）一致。
+两版均已包含 Momo（sing-box）、OpenAppFilter、WOL、ttyd、KMS、定时重启，基础网络组件（dnsmasq-full、firewall4、nftables）一致。
 
 ---
 
@@ -38,14 +38,14 @@
 
 | 类别     | 组件                                                                                           |
 | ------ | -------------------------------------------------------------------------------------------- |
-| 代理     | `nikki` + `luci-app-nikki` + 中文语言包（mihomo 内核）                                                |
+| 代理     | `sing-box` + `momo` + `luci-app-momo` + 中文语言包（sing-box 内核）                                     |
 | 实用工具   | `luci-app-wol` + `etherwake`（WOL）、`ttyd` + `luci-app-ttyd`、`vlmcsd` + `luci-app-vlmcsd`（KMS）、`luci-app-autoreboot`（定时重启） |
 | 应用过滤   | `appfilter` + `kmod-oaf` + `luci-app-oaf`                                                    |
 | MTK 优化 | `kmod-mt_wifi`、`mtwifi-cfg`、`luci-app-turboacc-mtk`、`eqos-mtk`、`mtkhqos`                     |
 | 基础网络   | `dnsmasq-full`、`firewall4`、`nftables`、UPnP、IPv6                                              |
 | 其他     | 流量监控、磁盘管理、包管理、防火墙                                                                            |
 
-**已移除**：Passwall、OpenClash、Tailscale（相关 feed 注入与核心库替换逻辑均已删除）。
+**已移除**：Passwall、OpenClash、Tailscale、Nikki / mihomo（已由 Momo + sing-box 替代）。
 
 ---
 
@@ -88,17 +88,19 @@ OAF 基于 `nf_conntrack mark` 做流量识别，与硬件 NAT / FLOW 加速、M
 
 否则会出现"插件装了但不生效"。
 
-### 3. Nikki 核心启动说明
+### 3. Momo 核心启动说明与订阅格式
 
-本固件已修复 Nikki 核心无法启动的问题。根因是 `nikki.init` 在启动时会读写 `/etc/crontabs/root`（用于定时重启与日志清理），而 OpenWrt 默认不存在该文件，导致 `grep: /etc/crontabs/root: No such file or directory`、`Command failed: Not found`，进而 rpcd 调用超时、核心无法启动。
+本固件已修复 Momo 核心无法启动的问题。根因是 `momo.init` 在启动时会读写 `/etc/crontabs/root`（用于定时重启与日志清理），而 OpenWrt 默认不存在该文件，导致 `grep: /etc/crontabs/root: No such file or directory`、`Command failed: Not found`，进而 rpcd 调用超时、核心无法启动。
 
 编译期已做三处修复与加固：
 
 - 在固件 rootfs 预置空的 `/etc/crontabs/root`，从源头消除报错；
-- 给 `nikki.init` 中的 `grep` 加 `2>/dev/null` 容错，即使文件被手动删除也不中断启动；
-- 关闭订阅配置严格校验、把 TUN 等待超时从 30 秒调到 60 秒，避免订阅 listener 类型不匹配或启动较慢导致失败。
+- 给 `momo.init` 中的 `grep` 加 `2>/dev/null` 容错，即使文件被手动删除也不中断启动；
+- 关闭订阅配置严格校验、把 TUN 等待超时从 30 秒调到 60 秒，避免订阅结构不匹配或启动较慢导致失败。
 
-若仍异常，排障顺序：`logread | grep -iE 'nikki|mihomo|error'`，确认 `/usr/bin/mihomo` 可执行，再查 `ip link`（应有 `nikki` TUN 设备）与 `ip rule`（应有 80/81 路由表）。
+> **订阅格式提醒**：Momo 使用 **sing-box** 内核，需导入 sing-box JSON 配置或支持 `provider` 字段的订阅，**不直接兼容 Clash/Mihomo YAML 订阅**。若机场只提供 Clash 订阅，请先转换为 sing-box 格式或在 **服务 → Momo** 中手动编辑配置。
+
+若仍异常，排障顺序：`logread | grep -iE 'momo|sing-box|error'`，确认 `/usr/bin/sing-box` 可执行，再查 `ip link`（应有 `momo` 相关 TUN 设备）与 `ip rule`（应有 80/81 路由表）。
 
 ### 4. WiFi 指示灯不亮
 
@@ -121,7 +123,7 @@ uci commit system
 - 命令行查看计划：`crontab -l | grep autoreboot`；
 - 若手动关闭，执行 `/etc/init.d/autoreboot stop` 可立即移除计划。
 
-> 定时重启基于 `crontab`，与 Nikki 的定时任务共用 `/etc/crontabs/root`，两者注释标记不同、互不干扰。
+> 定时重启基于 `crontab`，与 Momo 的定时任务共用 `/etc/crontabs/root`，两者注释标记不同、互不干扰。
 
 ---
 
@@ -129,8 +131,8 @@ uci commit system
 
 1. Fork 本仓库，基于 `openwrt-24.10` 分支修改：
    - `configs/*.config`：勾选/取消软件包；
-   - `scripts/diy-part1.sh`：feeds 注入（nikki）；
-   - `scripts/diy-part2.sh`：默认 SSID、opkg 源、Nikki 启动修复、定时重启默认计划与 cron 自启；
+   - `scripts/diy-part1.sh`：feeds 注入（momo）与失效 feeds 源修复；
+   - `scripts/diy-part2.sh`：默认 SSID、opkg 源、Momo 启动修复、定时重启默认计划与 cron 自启；
    - `.github/workflows/*.yml`：feeds 安装阶段克隆 OpenAppFilter 源码。
 2. 新建仓库需先开启 Release 写权限：**Settings → Actions → General → Workflow permissions → Read and write permissions**（工作流内也已显式声明 `permissions: contents: write`）。
 3. 在 Actions 页面手动触发 `workflow_dispatch`，约 1.5～3 小时后固件自动发布到 Releases。
@@ -141,4 +143,4 @@ uci commit system
 
 - 源码：[padavanonly/immortalwrt-mt798x-6.6](https://github.com/padavanonly/immortalwrt-mt798x-6.6)
 - 编译模板：[P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt) · [中文教程](https://p3terx.com/archives/build-openwrt-with-github-actions.html)
-- 插件：[nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) · [destan19/OpenAppFilter](https://github.com/destan19/OpenAppFilter)
+- 插件：[nikkinikki-org/OpenWrt-momo](https://github.com/nikkinikki-org/OpenWrt-momo) · [destan19/OpenAppFilter](https://github.com/destan19/OpenAppFilter)
