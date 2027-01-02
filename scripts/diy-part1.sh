@@ -18,3 +18,7 @@
 #git clone https://github.com/gdy666/luci-app-lucky.git package/lucky
 #git clone https://github.com/sbwml/luci-app-openlist2 package/openlist
 sed -i '1i src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main' feeds.conf.default
+
+# 修复 5.4 源码中已失效的 3rd-eyes feeds (仓库已删除, 404), 切换到 ImmortalWrt 官方 24.10 源
+# 6.6 源码本身已使用官方源, 此 sed 对其无影响
+sed -i 's|https://github.com/3rd-eyes/packages.git|https://github.com/immortalwrt/packages.git|g; s|https://github.com/3rd-eyes/luci.git|https://github.com/immortalwrt/luci.git|g' feeds.conf.default
